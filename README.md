@@ -37,3 +37,5 @@ This project is a web-based recreation of the macOS operating system interface, 
 ```bash
 git clone https://github.com/sarveshsinghthakur/Mac-OS.git
 cd Mac-OS
+npm install
+npm run dev
