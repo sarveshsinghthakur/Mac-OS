@@ -207,10 +207,10 @@ const Safari: React.FC<{ windowId: string }> = () => {
             <div className='flex items-center gap-2 px-3 py-1.5 text-xs bg-amber-500/15 text-amber-700 border-b border-amber-500/20'>
               <span className='flex-1'>Some sites like Google and YouTube block embedding and may show blank. Use Open in new tab for those.</span>
               <button onClick={() => setReloadKey((k) => k + 1)} className='px-2 py-0.5 rounded bg-black/10 hover:bg-black/20'>Reload</button>
-              <button onClick={() => activeTab?.url.startsWith('http') && window.open(activeTab.url, '_blank', 'noopener,noreferrer')} className='px-2 py-0.5 rounded bg-blue-500 text-white hover:bg-blue-600'>Open in new tab</button>
+              <button onClick={() => { if (activeTab && activeTab.url.startsWith('http')) window.open(activeTab.url, '_blank', 'noopener,noreferrer'); }} className='px-2 py-0.5 rounded bg-blue-500 text-white hover:bg-blue-600'>Open in new tab</button>
               <button onClick={() => setTabs(tabs.map((t) => t.id === activeTabId ? { ...t, url: HOME_PAGE, history: [HOME_PAGE], historyIndex: 0, title: 'Start Page' } : t))} className='px-2 py-0.5 rounded bg-black/10 hover:bg-black/20'>Home</button>
             </div>
-            <iframe key={activeTab?.url + reloadKey} src={activeTab?.url} title={activeTab?.title || 'Web page'} className='flex-1 w-full border-0 bg-white' sandbox='allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' />
+            <iframe key={`${(activeTab?.url ?? '')}-${reloadKey}`} src={activeTab?.url} title={activeTab?.title || 'Web page'} className='flex-1 w-full border-0 bg-white' sandbox='allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' />
           </div>
         )}
       </div>
