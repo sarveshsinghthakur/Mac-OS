@@ -22,6 +22,7 @@ const Safari: React.FC<{ windowId: string }> = () => {
   const [urlInput, setUrlInput] = useState(HOME_PAGE);
   const [showBookmarks, setShowBookmarks] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const activeTab = tabs.find((t) => t.id === activeTabId);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -172,6 +173,7 @@ const Safari: React.FC<{ windowId: string }> = () => {
           <div className={cn('w-full h-full p-8 overflow-y-auto', theme === 'dark' ? 'bg-[#1E1E20]' : 'bg-[#FAFAFA]')}>
             <h1 className={cn('text-3xl font-semibold mb-2', theme === 'dark' ? 'text-white' : 'text-gray-900')}>Start Page</h1>
             <p className={cn('text-sm mb-6', theme === 'dark' ? 'text-white/60' : 'text-gray-500')}>Your favorite websites</p>
+            <input value={urlInput} onChange={(e) => setUrlInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && navigate(urlInput)} placeholder='Search or enter a website' className='w-full max-w-md px-4 py-2 rounded-full border text-sm outline-none mb-6' />
             <div className="grid grid-cols-6 gap-3 max-w-2xl">
               {[
                 { name: 'Apple', url: 'apple.com', color: 'from-gray-700 to-black' },
@@ -201,20 +203,14 @@ const Safari: React.FC<{ windowId: string }> = () => {
             </div>
           </div>
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gray-100">
-            <div className="text-center max-w-md p-8">
-              <div className="text-6xl mb-4">🌐</div>
-              <h2 className="text-xl font-semibold mb-2">Loading {activeTab?.url}</h2>
-              <p className="text-sm text-gray-500 mb-4">
-                In a real browser, this would load the website. To enable full web browsing, configure CORS and X-Frame-Options appropriately.
-              </p>
-              <button
-                onClick={() => setTabs(tabs.map((t) => t.id === activeTabId ? { ...t, url: HOME_PAGE, history: [HOME_PAGE], historyIndex: 0, title: 'Start Page' } : t))}
-                className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md text-sm"
-              >
-                Back to Start Page
-              </button>
+          <div className='w-full h-full flex flex-col'>
+            <div className='flex items-center gap-2 px-3 py-1.5 text-xs bg-amber-500/15 text-amber-700 border-b border-amber-500/20'>
+              <span className='flex-1'>Some sites like Google and YouTube block embedding and may show blank. Use Open in new tab for those.</span>
+              <button onClick={() => setReloadKey((k) => k + 1)} className='px-2 py-0.5 rounded bg-black/10 hover:bg-black/20'>Reload</button>
+              <button onClick={() => activeTab?.url.startsWith('http') && window.open(activeTab.url, '_blank', 'noopener,noreferrer')} className='px-2 py-0.5 rounded bg-blue-500 text-white hover:bg-blue-600'>Open in new tab</button>
+              <button onClick={() => setTabs(tabs.map((t) => t.id === activeTabId ? { ...t, url: HOME_PAGE, history: [HOME_PAGE], historyIndex: 0, title: 'Start Page' } : t))} className='px-2 py-0.5 rounded bg-black/10 hover:bg-black/20'>Home</button>
             </div>
+            <iframe key={activeTab?.url + reloadKey} src={activeTab?.url} title={activeTab?.title || 'Web page'} className='flex-1 w-full border-0 bg-white' sandbox='allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' />
           </div>
         )}
       </div>
