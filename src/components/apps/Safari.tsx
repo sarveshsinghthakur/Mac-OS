@@ -13,27 +13,6 @@ interface Tab {
 
 const HOME_PAGE = 'macbook-pro.local';
 
-const BLOCKED_EMBED_HOSTS = ['google.', 'youtube.', 'youtu.be', 'github.', 'duckduckgo.com', 'bing.com', 'apple.com', 'facebook.', 'instagram.', 'x.com', 'twitter.', 'linkedin.', 'amazon.', 'netflix.', 'reddit.', 'startpage.', 'brave.com', 'yahoo.', 'ecosia.', 'yandex.', 'baidu.', 'chat.openai.com', 'gemini.'];
-
-const getHostname = (url: string): string => {
-  try {
-    return new URL(url).hostname.toLowerCase();
-  } catch {
-    return '';
-  }
-};
-
-const isEmbedBlocked = (url: string): boolean => {
-  if (!url || url === HOME_PAGE) return false;
-  const host = getHostname(url);
-  if (!host) return false;
-  return BLOCKED_EMBED_HOSTS.some((h) => host.includes(h));
-};
-
-const siteNameOf = (url: string): string => {
-  const host = getHostname(url);
-  return host ? host.replace(/^www\./, '') : url;
-};
 
 const Safari: React.FC<{ windowId: string }> = () => {
   const theme = useSystemStore((s) => s.theme);
@@ -59,7 +38,6 @@ const Safari: React.FC<{ windowId: string }> = () => {
         targetUrl = `https://${url}`;
       } else {
         targetUrl = `https://duckduckgo.com/?q=${encodeURIComponent(url)}`;
-        window.open(targetUrl, '_blank', 'noopener,noreferrer');
       }
     }
     setUrlInput(targetUrl);
@@ -225,35 +203,15 @@ const Safari: React.FC<{ windowId: string }> = () => {
               ))}
             </div>
           </div>
-        ) : activeTab && isEmbedBlocked(activeTab.url) ? (
-        <div className={cn('flex-1 flex items-center justify-center p-8 overflow-y-auto', theme === 'dark' ? 'bg-[#1E1E20]' : 'bg-[#FAFAFA]')}>
-          <div className='max-w-sm w-full text-center'>
-            <div className='text-5xl mb-4'>🌐</div>
-            <h2 className={cn('text-xl font-semibold mb-2', theme === 'dark' ? 'text-white' : 'text-gray-900')}>
-              Can't load {activeTab ? siteNameOf(activeTab.url) : 'this site'} here
-            </h2>
-            <p className={cn('text-sm mb-5 leading-relaxed', theme === 'dark' ? 'text-white/60' : 'text-gray-500')}>
-              This site blocks embedding in other windows, so it would show a blank page inside Safari. Open it in a real browser tab to browse it.
-            </p>
-            <div className='flex gap-2 justify-center'>
-              <button onClick={() => { if (activeTab) window.open(activeTab.url, '_blank', 'noopener,noreferrer'); }} className='px-4 py-2 rounded-full bg-blue-500 text-white text-sm font-medium hover:bg-blue-600'>
-                Open in new tab
-              </button>
-              <button onClick={() => setTabs(tabs.map((t) => t.id === activeTabId ? { ...t, url: HOME_PAGE, history: [HOME_PAGE], historyIndex: 0, title: 'Start Page' } : t))} className={cn('px-4 py-2 rounded-full text-sm', theme === 'dark' ? 'bg-white/10 text-white/80 hover:bg-white/20' : 'bg-black/10 text-gray-700 hover:bg-black/20')}>
-                Start Page
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : (
+        ) : (
         <div className='w-full h-full flex flex-col'>
             <div className='flex items-center gap-2 px-3 py-1.5 text-xs bg-amber-500/15 text-amber-700 border-b border-amber-500/20'>
-              <span className='flex-1'>Some sites like Google and YouTube block embedding and may show blank. Use Open in new tab for those.</span>
+              <span className='flex-1'>Every page loads through this simulator's proxy, so most sites work inline. If one still refuses automated requests, use Open in new tab.</span>
               <button onClick={() => setReloadKey((k) => k + 1)} className='px-2 py-0.5 rounded bg-black/10 hover:bg-black/20'>Reload</button>
               <button onClick={() => { if (activeTab && activeTab.url.startsWith('http')) window.open(activeTab.url, '_blank', 'noopener,noreferrer'); }} className='px-2 py-0.5 rounded bg-blue-500 text-white hover:bg-blue-600'>Open in new tab</button>
               <button onClick={() => setTabs(tabs.map((t) => t.id === activeTabId ? { ...t, url: HOME_PAGE, history: [HOME_PAGE], historyIndex: 0, title: 'Start Page' } : t))} className='px-2 py-0.5 rounded bg-black/10 hover:bg-black/20'>Home</button>
             </div>
-            <iframe key={`${(activeTab?.url ?? '')}-${reloadKey}`} src={activeTab?.url} title={activeTab?.title || 'Web page'} className='flex-1 w-full border-0 bg-white' sandbox='allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' />
+            <iframe key={`${(activeTab?.url ?? '')}-${reloadKey}`} src={activeTab ? `/api/proxy?url=${encodeURIComponent(activeTab.url)}` : ''} title={activeTab?.title || 'Web page'} className='flex-1 w-full border-0 bg-white' sandbox='allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' />
           </div>
         )}
       </div>
