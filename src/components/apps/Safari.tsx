@@ -14,6 +14,82 @@ interface Tab {
 const HOME_PAGE = 'macbook-pro.local';
 
 
+interface SearchResult {
+  title: string;
+  url: string;
+  snippet: string;
+}
+
+const SearchResults: React.FC<{ query: string }> = ({ query }) => {
+  const theme = useSystemStore((s) => s.theme);
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+    fetch(`/api/search?q=${encodeURIComponent(query)}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled) return;
+        const list: SearchResult[] = Array.isArray(data.results) ? data.results : [];
+        setResults(list);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setError('Search is unavailable right now.');
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [query]);
+
+  const googleUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+  const ddgUrl = `https://duckduckgo.com/?q=${encodeURIComponent(query)}`;
+
+  return (
+    <div className={cn('flex-1 overflow-y-auto p-6', theme === 'dark' ? 'bg-[#1E1E20]' : 'bg-[#FAFAFA]')}>
+      <div className='max-w-2xl mx-auto'>
+        <h2 className={cn('text-lg font-semibold mb-1', theme === 'dark' ? 'text-white' : 'text-gray-900')}>
+          Results for "{query}"
+        </h2>
+        <p className={cn('text-xs mb-4', theme === 'dark' ? 'text-white/50' : 'text-gray-500')}>
+          In-site search - tap a result to open it in a real browser tab
+        </p>
+        {loading ? (
+          <p className={cn('text-sm', theme === 'dark' ? 'text-white/60' : 'text-gray-500')}>Searching...</p>
+        ) : error ? (
+          <p className={cn('text-sm mb-3', theme === 'dark' ? 'text-white/70' : 'text-gray-600')}>{error}</p>
+        ) : results.length === 0 ? (
+          <p className={cn('text-sm', theme === 'dark' ? 'text-white/60' : 'text-gray-500')}>No results found. Try different words, or search on Google.</p>
+        ) : (
+          <div className='flex flex-col gap-4'>
+            {results.map((r, i) => (
+              <div key={`${r.url}-${i}`}>
+                <button onClick={() => window.open(r.url, '_blank', 'noopener,noreferrer')} className='text-left text-blue-500 hover:underline text-sm font-medium block'>
+                  {r.title || r.url}
+                </button>
+                <div className={cn('text-[11px] truncate', theme === 'dark' ? 'text-white/40' : 'text-gray-400')}>{r.url}</div>
+                {r.snippet ? (
+                  <p className={cn('text-xs leading-relaxed', theme === 'dark' ? 'text-white/60' : 'text-gray-500')}>{r.snippet}</p>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        )}
+        <div className='flex gap-2 mt-6'>
+          <button onClick={() => window.open(googleUrl, '_blank', 'noopener,noreferrer')} className='px-3 py-1.5 rounded-full bg-blue-500 text-white text-xs font-medium hover:bg-blue-600'>Search on Google</button>
+          <button onClick={() => window.open(ddgUrl, '_blank', 'noopener,noreferrer')} className={cn('px-3 py-1.5 rounded-full text-xs', theme === 'dark' ? 'bg-white/10 text-white/80 hover:bg-white/20' : 'bg-black/10 text-gray-700 hover:bg-black/20')}>DuckDuckGo</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const Safari: React.FC<{ windowId: string }> = () => {
   const theme = useSystemStore((s) => s.theme);
   const [tabs, setTabs] = useState<Tab[]>([
@@ -37,7 +113,7 @@ const Safari: React.FC<{ windowId: string }> = () => {
       } else if (url.includes('.') && !url.includes(' ')) {
         targetUrl = `https://${url}`;
       } else {
-        targetUrl = `https://duckduckgo.com/?q=${encodeURIComponent(url)}`;
+        targetUrl = `search:${url}`;
       }
     }
     setUrlInput(targetUrl);
@@ -59,6 +135,7 @@ const Safari: React.FC<{ windowId: string }> = () => {
   };
 
   const getTitleFromUrl = (url: string): string => {
+    if (url.startsWith('search:')) return url.slice(7) + ' - Search';
     try {
       const u = new URL(url);
       return u.hostname.replace('www.', '');
@@ -203,6 +280,8 @@ const Safari: React.FC<{ windowId: string }> = () => {
               ))}
             </div>
           </div>
+        ) : activeTab && activeTab.url.startsWith('search:') ? (
+          <SearchResults query={activeTab.url.slice(7)} />
         ) : (
         <div className='w-full h-full flex flex-col'>
             <div className='flex items-center gap-2 px-3 py-1.5 text-xs bg-amber-500/15 text-amber-700 border-b border-amber-500/20'>
