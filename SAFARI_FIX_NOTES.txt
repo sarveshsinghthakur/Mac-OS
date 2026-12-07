@@ -1,2 +1,0 @@
-test <div className='x'>hello</div> and `tick` and ${'dollar'} end
-second line <iframe src='https://example.com' />
